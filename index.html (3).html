@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda Nube Partners | Validador Oficial</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --accent: #1565D8; 
+            --ok: #16a34a; 
+            --err: #dc2626; 
+            --muted: #7a8fae; 
+            --bg: #f0f4fa; 
+            --surface: #ffffff;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            background: var(--bg); 
+            color: #0f1f3d; 
+            font-family: 'DM Mono', monospace; 
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container { 
+            max-width: 1100px; 
+            margin: auto; 
+            background: var(--surface); 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
+        }
+
+        header { 
+            border-bottom: 2px solid var(--bg); 
+            padding-bottom: 15px; 
+            margin-bottom: 20px; 
+        }
+
+        h1 { font-family: 'Fraunces', serif; color: var(--accent); font-size: 28px; }
+
+        /* Estilo Instructivo */
+        details {
+            background: #f8fbff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #d0daea;
+            font-size: 13px;
+        }
+        summary { font-weight: bold; cursor: pointer; color: var(--accent); }
+        .inst-list { margin-top: 10px; padding-left: 20px; }
+
+        .upload-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+            margin-bottom: 25px; 
+        }
+
+        .card { 
+            border: 2px dashed #d0daea; 
+            padding: 30px; 
+            text-align: center; 
+            border-radius: 12px; 
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            background: #fff;
+        }
+        .card:hover { border-color: var(--accent); background: #f0f7ff; }
+        .card.active { border-color: var(--ok); background: #f0fff4; border-style: solid; }
+
+        .btn-run { 
+            width: 100%; 
+            padding: 18px; 
+            background: var(--accent); 
+            color: white; 
+            border: none; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+        .btn-run:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn-run:hover:not(:disabled) { background: #0e4eb5; transform: translateY(-2px); }
+
+        #status { 
+            margin: 20px 0;
+            padding: 15px; 
+            border-radius: 8px; 
+            display: none; 
+            text-align: center; 
+            font-weight: bold;
+        }
+        .status-running { background: #ebf4ff; color: var(--accent); border: 1px solid var(--accent); }
+        .status-finished { background: #dcfce7; color: var(--ok); border: 1px solid var(--ok); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+        th { background: #f1f5f9; padding: 12px; text-align: left; border-bottom: 2px solid #d0daea; color: var(--accent); }
+        td { padding: 10px; border-bottom: 1px solid #edf2f7; }
+        
+        .row-counter { color: var(--muted); font-weight: bold; width: 40px; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-weight: bold; font-size: 10px; }
+        .badge.ok { background: #dcfce7; color: var(--ok); }
+        .badge.err { background: #fee2e2; color: var(--err); }
+        
+        .mono-bold { font-weight: bold; color: #2d3748; }
+        .file-name { color: var(--muted); font-size: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Tienda Nube Partners</h1>
+        <p style="font-size: 12px; color: var(--muted);">Validador de Integridad Documental V1.0</p>
+    </header>
+
+    <details>
+        <summary>📘 Manual de uso (Leer antes de empezar)</summary>
+        <div class="inst-list">
+            <p>1. <b>Reporte Excel:</b> Sube un archivo .xlsx. Asegúrate de que la hoja activa sea la de la fecha actual.</p>
+            <p>2. <b>Columnas:</b> El código debe estar en la <b>Columna A</b> y el CUIT esperado en la <b>Columna D</b>.</p>
+            <p>3. <b>Facturas:</b> Sube los PDFs. El nombre del archivo debe contener el código de la Columna A.</p>
+            <p>4. <b>Exclusión:</b> El sistema ignora automáticamente el CUIT de Tienda Nube (30712019359).</p>
+        </div>
+    </details>
+
+    <div class="upload-grid">
+        <label class="card" id="card-rep">
+            <input type="file" id="file-rep" accept=".xlsx" style="display:none">
+            <div style="font-size: 30px; margin-bottom: 10px;">📊</div>
+            <strong>Reporte Semanal (Excel)</strong>
+            <div id="txt-rep" style="font-size: 11px; color: var(--muted); margin-top: 5px;">Click para cargar</div>
+        </label>
+        
+        <label class="card" id="card-pdf">
+            <input type="file" id="file-pdf" multiple accept=".pdf" style="display:none">
+            <div style="font-size: 30px; margin-bottom: 10px;">📄</div>
+            <strong>Facturas (PDF)</strong>
+            <div id="txt-pdf" style="font-size: 11px; color: var(--muted); margin-top: 5px;">Sube múltiples archivos</div>
+        </label>
+    </div>
+
+    <button class="btn-run" id="btn-run" disabled onclick="procesarControl()">▶ Ejecutar Validación</button>
+    
+    <div id="status"></div>
+
+    <table id="main-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Código (A)</th>
+                <th>CUIT Reporte (D)</th>
+                <th>CUIT Extraído (PDF)</th>
+                <th>Resultado</th>
+                <th>Referencia Archivo</th>
+            </tr>
+        </thead>
+        <tbody id="res-body"></tbody>
+    </table>
+</div>
+
+<script>
+    // Configuración de Motor PDF
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    
+    let dataReporte = [], archivosPdf = [];
+    const miEmpresaCuit = "30712019359"; 
+
+    // Carga de Excel
+    document.getElementById('file-rep').onchange = (e) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, {type:'array'});
+            dataReporte = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {defval:''});
+            document.getElementById('card-rep').classList.add('active');
+            document.getElementById('txt-rep').innerText = "✅ Reporte cargado correctamente";
+            checkReady();
+        };
+        reader.readAsArrayBuffer(e.target.files[0]);
+    };
+
+    // Carga de PDFs
+    document.getElementById('file-pdf').onchange = (e) => {
+        archivosPdf = Array.from(e.target.files);
+        document.getElementById('card-pdf').classList.add('active');
+        document.getElementById('txt-pdf').innerText = `✅ ${archivosPdf.length} archivos listos`;
+        checkReady();
+    };
+
+    function checkReady() { 
+        document.getElementById('btn-run').disabled = !(dataReporte.length && archivosPdf.length); 
+    }
+
+    async function procesarControl() {
+        const body = document.getElementById('res-body');
+        const status = document.getElementById('status');
+        const btn = document.getElementById('btn-run');
+        
+        body.innerHTML = '';
+        btn.disabled = true;
+        status.style.display = 'block';
+        status.className = 'status-running';
+
+        let n = 0;
+        for (const row of dataReporte) {
+            n++;
+            const keys = Object.keys(row);
+            const codigoA = String(row[keys[0]] || '').trim();
+            const cuitEsperado = String(row[keys[3]] || '').replace(/[^0-9]/g, '');
+
+            // Buscar el PDF que coincida con el código de la Columna A
+            const pdf = archivosPdf.find(f => f.name.toUpperCase().includes(codigoA.toUpperCase()));
+            let cuitPdf = "Faltante", estado = "❌ Sin Archivo";
+
+            if (pdf) {
+                status.innerText = `⏳ [${n}/${dataReporte.length}] Analizando OCR: ${pdf.name}...`;
+                try {
+                    const texto = await lerPdf(pdf);
+                    cuitPdf = extraerCuit(texto);
+                    estado = (cuitPdf === cuitEsperado) ? "✅ Coincide" : "⚠️ Discrepancia";
+                } catch (e) { 
+                    cuitPdf = "Error OCR"; 
+                    estado = "❌ Error Lectura"; 
+                }
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="row-counter">${n}</td>
+                <td class="mono-bold">${codigoA}</td>
+                <td>${cuitEsperado}</td>
+                <td>${cuitPdf}</td>
+                <td><span class="badge ${estado.includes('✅')?'ok':'err'}">${estado}</span></td>
+                <td class="file-name">${pdf ? pdf.name : '—'}</td>
+            `;
+            body.appendChild(tr);
+        }
+
+        status.innerText = `🎉 Proceso Finalizado. Se auditaron ${n} registros.`;
+        status.className = 'status-finished';
+        btn.disabled = false;
+        alert("Validación de Tienda Nube Partners completada con éxito.");
+    }
+
+    // Función OCR (Abstracción de bajo nivel)
+    async function lerPdf(file) {
+        const pdf = await pdfjsLib.getDocument(await file.arrayBuffer()).promise;
+        const page = await pdf.getPage(1);
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        const viewport = page.getViewport({scale: 1.5});
+        canvas.height = viewport.height; canvas.width = viewport.width;
+        await page.render({canvasContext: context, viewport: viewport}).promise;
+        const { data: { text } } = await Tesseract.recognize(canvas, 'spa');
+        return text;
+    }
+
+    // Lógica de Negocio (Filtrado y Limpieza)
+    function extraerCuit(t) {
+        const regex = /\b(20|23|24|27|30|33)([0-9]{8}|-[0-9]{8}-)([0-9])\b/g;
+        const matches = t.match(regex);
+        if(!matches) return "No detectado";
+        
+        // Limpiamos y excluimos el CUIT de la propia empresa
+        const filtrado = matches
+            .map(c => c.replace(/[^0-9]/g, ''))
+            .filter(c => c !== miEmpresaCuit);
+            
+        return filtrado.length > 0 ? filtrado[0] : "No detectado";
+    }
+</script>
+
+</body>
+</html>
